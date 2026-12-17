@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spin &amp; Ask 🎡</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:linear-gradient(160deg,#2b0f3a,#6b1b52 55%,#b3264f);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));min-height:100vh}
+.page{display:none;max-width:420px;margin:0 auto}
+.page.on{display:block}
+h1{font-size:34px;margin:30px 0 6px}
+h2{margin:24px 0 10px}
+p{opacity:.85;line-height:1.5}
+.btn{display:block;width:100%;margin:12px 0;padding:16px;border:none;border-radius:16px;font-size:19px;font-weight:700;cursor:pointer;color:#fff;background:#e8557a}
+.btn.alt{background:#7b4bd6}
+.btn.ghost{background:rgba(255,255,255,.15)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+input[type=password],input[type=tel]{width:100%;padding:15px;border-radius:14px;border:none;font-size:20px;text-align:center;margin:10px 0}
+label{display:block;margin:18px 0;font-size:15px}
+.err{color:#ffd1d1;min-height:22px;font-size:15px}
+#wheelBox{position:relative;width:min(300px,80vw);margin:24px auto}
+#ptr{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:34px;z-index:2;filter:drop-shadow(0 2px 2px #0006)}
+#wheel{width:100%;height:auto;transition:transform 4s cubic-bezier(.17,.67,.12,1);filter:drop-shadow(0 6px 12px #0006)}
+.card{background:#fff;color:#2b1030;border-radius:20px;padding:24px 18px;margin:26px 0 8px;font-size:22px;font-weight:700;line-height:1.4;animation:pop .5s ease}
+.tag{display:block;font-size:13px;font-weight:700;color:#b3264f;margin-bottom:8px}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div id="home" class="page on">
+  <h1>Spin &amp; Ask 🎡</h1>
+  <p>Who’s playing?</p>
+  <label><input type="checkbox" id="age"> I am 18 or older and I’m happy to play a spicy game.</label>
+  <button class="btn" id="bGuest" disabled>Guest</button>
+  <button class="btn alt" id="bAdmin" disabled>Abdulrazak</button>
+</div>
+
+<div id="pw" class="page">
+  <h2>Enter password 🔒</h2>
+  <input type="password" id="pwIn" inputmode="numeric" placeholder="••••" autocomplete="off">
+  <div class="err" id="pwErr"></div>
+  <button class="btn" id="pwOk">Enter</button>
+  <button class="btn ghost" data-end>Back</button>
+</div>
+
+<div id="num" class="page">
+  <h2>Input WhatsApp number 📱</h2>
+  <p>The question will be sent to this number.</p>
+  <input type="tel" id="numIn" placeholder="e.g. 08012345678">
+  <div class="err" id="numErr"></div>
+  <button class="btn" id="numOk">Okay</button>
+  <button class="btn ghost" data-end>Back</button>
+</div>
+
+<div id="game" class="page">
+  <div id="wheelBox"><div id="ptr">▼</div><svg id="wheel" viewBox="0 0 300 300"></svg></div>
+  <button class="btn" id="spinBtn">Spin to get questions 🎡</button>
+  <div id="qBox" style="display:none">
+    <div class="card"><span class="tag" id="qTag"></span><span id="qText"></span></div>
+    <button class="btn" id="sendBtn">Send question 💬</button>
+    <button class="btn alt" id="againBtn">Spin again</button>
+  </div>
+  <button class="btn ghost" data-end>End</button>
+</div>
+
+<script>
+const mk=(p,s,t)=>t.split('|').map(x=>p+x+s);
+const WR=t=>t.split('|').map(q=>{const[a,b]=q.split('~');return 'Would you rather '+a+' or '+b+'?'});
+const FHE=`had a crush on your friend’s sibling|sent a text to the wrong person|checked an ex’s page at 2am|fallen for someone online|kissed someone on the first date|been caught staring at someone|written someone a love letter|cried over a crush|slid into someone’s DMs|gone on a blind date|been ghosted|ghosted someone|flirted to get free stuff|dated a friend’s ex|hidden a crush for over a year|believed in love at first sight|had a long-distance love|been in a love triangle|sung to someone you like|avoided a crush because you were nervous|reread old chats with someone you like|dreamed about someone you shouldn’t|gotten butterflies from a voice note|played hard to get|been jealous of a crush’s friend|given someone a cute nickname|held hands for over an hour|slow danced with a stranger|been asked out in public|stayed up all night chatting with someone|blushed over a compliment|made the first move|turned someone down and regretted it|said “I love you” first|been friend-zoned|friend-zoned someone|had a secret admirer|fallen for your best friend|pretended to be busy to avoid a date|saved a screenshot of a sweet message`;
+const FWH=`biggest turn-on in a person|dream first date|best pickup line|love language|type on paper|most romantic memory|worst date story|relationship dealbreaker|favorite feature on yourself|go-to flirting move|favorite outfit to wear on a date|ideal Sunday with a partner|favorite way to be complimented|first impression of me|honest rating of my vibe, 1 to 10|favorite spot for a first kiss|biggest green flag|biggest red flag|most embarrassing crush moment|favorite song to fall in love to|guilty pleasure|love story in one sentence|celebrity crush|idea of the perfect cuddle|most attractive trait someone can have|texting style when you like someone|favorite late-night snack to share|biggest fear in love|happiest memory with someone you liked|favorite thing about me`;
+const FWR=`kiss in the rain~dance in the kitchen at midnight|get a surprise date~plan the whole date yourself|receive a love letter~a love song|cuddle all day~go on an adventure all day|get a sweet text every morning~a hug every night|be the one who calls first~the one who waits|go on a beach date~a rooftop date|cook for someone you like~be cooked for|hold hands in public~kiss in private|know what I’m thinking~have me know what you’re thinking|dance with me~sing with me|have a movie night in~a night out in town|share one dessert~order two|fall in love slowly~all at once|be my secret crush~my open crush|watch the sunset with me~the sunrise|get flowers~get chocolate|be tickled~be kissed on the cheek|have a long call with me~a long walk with me|be called babe~be called my love|get a goodnight kiss~a good morning kiss|text first~wait for me to text|try a new place with me~our favorite place again|have a romantic dinner~a fun picnic|get complimented on your eyes~on your smile|meet my friends~meet my family|be my best friend~my crush|share a hoodie~share a blanket|hug from behind~hug from the front|be loved a lot~understood completely`;
+const FS=`Describe your perfect kiss in three words.|Who was your first crush and why?|What’s the sweetest thing someone has done for you?|If we went on a date tonight, where are we going?|What’s one thing about you that would surprise me?|What do you notice first when you meet someone?|Do you believe in soulmates?|What song reminds you of someone you like?|What’s the cutest thing I do?|What would you cook me on a first date?|Am I your type?|What would you wear to impress me?|Who do you text first when you’re happy?|If you could kiss anyone for one minute, who would it be?|What movie scene do you wish you lived?|What would our couple name be?|How long until you catch feelings?|Tell me something you’ve never told a crush.|Do you prefer surprises or planned dates?|What does love feel like to you?|How would you describe me to your friends?|What makes you smile instantly?|Do you prefer being the hugger or the one hugged?|Which red flag do you ignore for love?|If I called you right now, would you pick up?|Which of my features do you like best?|Describe your ideal partner in five words.|Would you ever write me a poem?|What does your dream wedding look like?|What was your first kiss like?|What’s your cuddle style?|What makes you feel safe with someone?|What nickname would you give me?|What’s your most flirty emoji?|How would you rate your flirting, 1 to 10?|What’s the most spontaneous thing you’d do for love?|What’s one thing you want a partner to do every day?|What do you think about when you can’t sleep and miss someone?`;
+const FD=`Send me a voice note saying my name sweetly.|Send a selfie with your cutest smile.|Give me three compliments right now.|Send a song that makes you think of me.|Wink at the camera and send a selfie.|Write me a two-line poem.|Call me by a cute nickname for the next hour.|Tell me one thing you like about my voice.|Send me your favorite photo of yourself.|Sing me one line of a love song in a voice note.|Say something sweet to me without using the word “love”.|Tell me a secret you’ve never told anyone.|Give me your best pickup line right now.|Describe our perfect date in a voice note.|Send me the funniest photo of you.|Text me “thinking of you” and explain why.|Draw a heart and send a picture.|Tell me what you’d do if I showed up at your door.|Blow me a kiss in a video note.|Compliment me in another language.|Send a voice note laughing.|Make up a song about me.|Tell me three things you’d love to do with me.|Describe me using only emojis.|Tell me the first thing you’d say if I hugged you now.`;
+const NHE=`kissed more than one person in a night|made out in public|sent a spicy photo|received a spicy photo|skinny-dipped|had a one-night stand|been caught kissing|sexted someone|kissed someone the night you met|had a friend with benefits|fantasized about a friend|hooked up with an ex after a breakup|been walked in on|lied about your number of partners|fantasized about a coworker|used a dating app just for hookups|given someone a steamy massage|left a hickey|hidden a hickey|made out in a car|flirted with someone’s partner|sent a message you regret at 3am|played a strip game|worn nothing special under your clothes on a date|slept over at a crush’s place|“just cuddled” and regretted it|been turned on by a voice|had a hot dream you told nobody|kissed someone’s neck|been kissed on the neck|kissed a stranger|kissed someone you just met at a party|crushed on a taken person|dated two people at once|been the other person in a relationship|taken a risqué photo and deleted it|used a fake name to flirt|kissed a friend on a dare|snuck someone into your room|been in a hot tub with someone you like`;
+const NHM=`kissed anyone|been kissed on the neck|given or received a hickey|stayed over at a partner’s place|been in love|sexted someone|been dumped|dumped someone|cheated or been cheated on|made out in one night|had someone try to hook up with you|sent a spicy message|been caught kissing|been kissed against a wall|woken up next to someone|been propositioned|kissed someone you shouldn’t have|had a crush on two people at once|lied to hide a crush|kissed someone and regretted it`;
+const NWH=`wildest place you’ve kissed someone|naughtiest text you’ve sent|biggest turn-on during a kiss|favorite place to be kissed|most daring thing you’ve done on a date|secret fantasy you’d admit to me|honest number of kissing partners|favorite late-night activity with a partner|kissing style: gentle or hungry|favorite body part on someone else|favorite thing about your own body|most embarrassing intimate moment|most spontaneous make-out story|go-to outfit when you want attention|favorite way to tease someone|favorite thing to whisper in someone’s ear|bedtime outfit, honestly|longest kiss ever|body language when you’re into someone|hottest dream you’ve ever had`;
+const NS=`Are you a virgin?|Do you kiss with your eyes closed or open?|Who was your first kiss and where?|Have you ever kissed someone in this chat?|Do you prefer slow kisses or passionate ones?|What’s the naughtiest thing you’ve done in a car?|Would you let me whisper something in your ear?|If I kissed you right now, what would you do?|Do you sleep with clothes on or off?|Who in your contacts would you hook up with?|What’s the most scandalous rumor about you?|Do you like to be the chaser or the chased?|Do you like being teased?|Would you kiss me on the first date?|Would you go on a date with no strings attached?|Do you prefer morning or night intimacy?|What would you do if we got stuck in an elevator together?|How long can you go without a kiss?|Who’s the hottest person you know?|Who was the last person you thought about before sleeping?|Describe your ideal make-out session.|Where’s the most daring place you’d kiss someone?|How many dates before you kiss someone?|Rate yourself as a kisser, 1 to 10.|Do you prefer a partner who is bold or shy?|What’s the most passionate kiss you’ve ever had?|Have you ever had a kiss that left you weak at the knees?|Have you ever wanted to kiss someone but didn’t?|If you were locked in a room with anyone for a night, who would it be?|What do you notice first on someone’s body?|What’s the most inappropriate thing you’ve texted a crush?|Do you like to cuddle after a kiss?|How do you flirt when you’re tipsy?|What’s your biggest “I shouldn’t, but I want to” moment?|What would you do if I showed up at your place at midnight?|Have you ever taken a cold shower to calm down?|What’s the longest make-out session you’ve had?|Have you ever felt goosebumps from someone’s touch?|Do you think about me when you’re alone?|If you had one hour alone with me, what would you plan?|Would you kiss me if I asked right now?|Would you sleep over at my place?|Have you ever had feelings for a friend with benefits?|What’s the most daring photo on your phone?|Who’s your biggest forbidden crush?|What’s the naughtiest thing you’ve thought about me?|Do you like it when someone takes control?|What outfit do you think looks best on you?|What’s one thing that would make you melt instantly?`;
+const NWR=`be kissed on the neck~on the lips|get a steamy text~a steamy voice note|kiss me first~wait for me to kiss you|share a bed with me~a couch with me|get a massage from me~give me one|cuddle in the dark~in the light|have a one-night fling~a slow burn|be teased all day~surprised all night|wear my shirt~have me wear yours|make out in the rain~on a rooftop|whisper in my ear~bite my ear lightly|share a shower with me~a bath with me|go skinny dipping with me~watch the stars with me|date someone wild~someone sweet|be handcuffed for fun~blindfolded for fun|be kissed in public~in private|stay in bed all weekend~go on a trip together|be the flirt~the shy one who gets chased|get a late-night call~a late-night visit|dance close with me~far from me|have a secret relationship~a public one|swap clothes with me~swap phones with me|spend a night with an ex~a stranger|kiss a stranger~a friend|have no secrets from me~keep one big one|say what you want~show what you want|kiss me in a car~in an elevator|have a cuddly night~a wild night|get a love bite~a love note|sleep on my chest~have me sleep on yours`;
+const ND=`Send me a voice note whispering my name.|Send a selfie biting your lip.|Describe your last kiss in detail.|Tell me where you’d like to be kissed first.|Send a voice note saying something naughty.|Send me your sexiest smile.|Tell me what you’re wearing right now.|Confess your naughtiest crush.|Type the sexiest sentence you can in 10 seconds.|Describe our first kiss as if it already happened.|Tell me what you’d whisper in my ear.|Tell me your biggest secret turn-on.|Describe your dream make-out location.|Tell me the last thing that made you blush.|Text me “come over” and tell me what happens next.|Choose a kiss: neck, cheek or lips, and tell me why.|Say my name like you mean it in a voice note.|Tell me about your hottest dream.|Describe me in three seductive words.|Send a wink in a video note.|Send me a playlist for a steamy night.|Tell me one thing about me that drives you wild.|Whisper your favorite compliment in a voice note.|Tell me what you’d do if we were alone and bored.|Send me a goodnight message that keeps me thinking.`;
+const VS=`How many people have you slept with?|What’s your favorite position?|What’s the wildest place you’ve done it?|Have you ever had a one-night stand you still think about?|What turns you on instantly?|What’s your biggest fantasy?|Describe your best night ever.|What’s something you want to try but never asked for?|Would you ever do it in a risky place?|Do you prefer being in control or giving up control?|What do you wear when you want to seduce someone?|What’s the sexiest thing someone has whispered to you?|How do you like to be touched?|What’s the best experience you’ve had?|What’s your biggest turn-off in bed?|Have you ever faked it?|Do you prefer slow and sensual or wild and rough?|What’s your guilty pleasure in bed?|Do you like role-play?|What would you do if we were alone right now?|Would you want to be tied up or do the tying?|What’s the dirtiest thing you’ve said to someone?|What’s your stamina like, honestly?|Would you ever go on a trip just to hook up?|What’s the most memorable night of your life?|Do you like the lights on or off?|What would you do if I kissed your neck right now?|Do you like to lead or follow in the bedroom?|What’s the longest session you’ve had?|How many times in one night is your record?|What would make you want to stay in bed all day?|What do you like most about the morning after?|What’s the naughtiest place you’ve been touched?|Would you let me choose the mood tonight?|Do you prefer a shower or a bed for a steamy night?|What song sets the mood for you?|What’s the boldest move you’ve ever made on someone?|Do you talk during intimacy, or stay quiet?|What’s the one thing you’d never do in bed?|What would your partner say is your best skill?`;
+const VSC=`good a kisser are you?|bold are you in bed?|wild can you be?|tempting do you find me?|ready are you for a hot night?|much do you like being teased?|attractive do you find me?|jealous do you get over someone you desire?|confident are you in bed?|romantic are you in the dark?|good are you at flirting with your eyes?|bad do you want a kiss right now?`;
+const VHE=`been intimate in a public place|been with a friend’s ex|had a threesome fantasy|used a toy|sent a nude|received a nude|been intimate on a first date|been caught by someone you know|hooked up on a trip|had a secret fling|had a fling with someone taken|been tied up|tried role-play|had a steamy dream about a friend|hooked up at a wedding|been intimate with someone you didn’t even like|had sex in a car|been intimate in a shower|been intimate more than once in a day|had make-up sex|had an ex show up at 2am|been with someone 5+ years older|been with someone 5+ years younger|woken up without remembering how you got there`;
+const VWH=`wildest night story|favorite way to start the mood|honest body count|favorite spot to be touched|secret kink|biggest turn-on in bed|favorite thing to hear in the dark|dirtiest thought today|ideal night of passion|favorite intimate memory|preferred time of day for intimacy|biggest regret in bed|favorite thing to do after intimacy|best move you have|fantasy location`;
+const VWR=`be in control~be controlled|go slow and sensual~fast and wild|have a quickie~a long night|be kissed all over~kiss all over|be blindfolded~do the blindfolding|have a hot shower together~a hot bath together|try role-play~try a new place|whisper dirty things~hear them|have it in a hotel~at home|stay up all night~wake up early for it|be teased for an hour~teased for a day|have the lights off~have candles|have music on~have silence|say your fantasy out loud~act it out|get a massage ending steamy~a steamy shower ending|go with your partner’s fantasy~your own|have a wild night with me~a romantic night with me|wake me up with kisses~have me wake you up|be surprised in bed~plan it|be the one who undresses~the one who’s undressed`;
+const VD=`Tell me your hottest fantasy.|Describe what you’d do with me in one hour alone.|Record a seductive voice note.|Tell me what you like in bed.|Send me the naughtiest message you can think of.|Tell me what I should wear for you.|Confess something you’ve never admitted.|Tell me your favorite spot to be touched.|Whisper a dare to me in a voice note.|Describe a steamy scene as if it were a movie.|Say what you’d do if I kissed you now.|Say my name in your sexiest voice.|Tell me your secret kink.|Describe what you want right now.|Tell me how you’d tease me.|Tell me which of my features drives you crazy.|Say the naughtiest thing you’ve wanted to say to me.|Tell me how you’d seduce me.|Describe your perfect night with me.|Tell me the first thing you’d do if I opened the door in a towel.`;
+const FLIRTY=[...mk('Have you ever ','?',FHE),...mk('What’s your ','?',FWH),...WR(FWR),...FS.split('|'),...mk('Dare: ','',FD)];
+const NAUGHTY=[...mk('Have you ever ','?',NHE),...mk('How many times have you ','?',NHM),...mk('What’s your ','?',NWH),...NS.split('|'),...WR(NWR),...mk('Dare: ','',ND)];
+const VERY=[...VS.split('|'),...mk('On a scale of 1 to 10, how ','',VSC),...mk('Have you ever ','?',VHE),...mk('What’s your ','?',VWH),...WR(VWR),...mk('Dare: ','',VD)];
+FLIRTY.push(...`What’s the first thing you’d do on a day off with me?|What’s your favorite thing to do when you like someone?|Do you prefer long goodnight calls or short sweet texts?|What’s a small gesture that makes your heart race?|Have you ever rehearsed what to say to a crush?|What do you like most about the way I talk?|Where would you take me on a surprise trip?|What’s the cheesiest line that would still work on you?|If we were in a movie, what genre would it be?|What would you say to me if I were your crush?|What’s your favorite thing to do on a first date?|Which love song would you dedicate to me?|What’s your favorite thing about being in love?|Dare: Tell me your sweetest memory of us.|Dare: Send me a screenshot of your favorite chat with a friend, names hidden.|Dare: Send me a picture of your favorite place.`.split('|'));
+VERY.push(...`Where do you like to be kissed most?|Would you rather talk dirty or listen to it?|What’s the sexiest thing about being in a dark room together?|Which of your senses turns on first?|What would be your signal to say “I want you”?|How would you describe your ideal night with me?|Have you ever been so turned on you couldn’t focus?|What’s the hottest thing you’ve done in a hotel?|What’s your favorite way to be woken up?|What’s the most intense kiss you’d want to try?|What would you do if I pulled you close right now?|Have you ever slept with someone you just met?|What’s the sexiest outfit someone has worn for you?|Do you like to be watched or to watch?|Dare: Describe your favorite touch in three words.|Dare: Tell me one thing you’d do on our first night.`.split('|'));
+(function(){
+var $=function(i){return document.getElementById(i)};
+var PASSWORD='2005',GUEST_NUMBER='2347075881204';
+var target='',current='',spinning=false,rot=0,used={};
+function show(id){var p=document.querySelectorAll('.page');for(var i=0;i<p.length;i++)p[i].classList.remove('on');$(id).classList.add('on')}
+// wheel
+(function(){
+  var n=12,c=['#e8557a','#7b4bd6','#ffb347','#2fb7a0'],e=['🔥','😏','💋','😈','🍑','🌶️','💘','😉','🥵','😘','💞','👀'],s='';
+  for(var i=0;i<n;i++){
+    var a0=i*2*Math.PI/n-Math.PI/2,a1=(i+1)*2*Math.PI/n-Math.PI/2,am=(a0+a1)/2;
+    s+='<path d="M150 150L'+(150+145*Math.cos(a0))+' '+(150+145*Math.sin(a0))+'A145 145 0 0 1 '+(150+145*Math.cos(a1))+' '+(150+145*Math.sin(a1))+'Z" fill="'+c[i%4]+'" stroke="#fff" stroke-width="2"/>';
+    s+='<text x="'+(150+98*Math.cos(am))+'" y="'+(150+98*Math.sin(am))+'" font-size="26" text-anchor="middle" dominant-baseline="central">'+e[i]+'</text>';
+  }
+  s+='<circle cx="150" cy="150" r="16" fill="#fff"/>';
+  $('wheel').innerHTML=s;
+})();
+function pick(){
+  var r=Math.random(),tier,name;
+  if(r<0.4){tier=FLIRTY;name='😘 Flirty'}else if(r<0.76){tier=NAUGHTY;name='😈 Naughty'}else{tier=VERY;name='🌶️ Very naughty'}
+  var u=used[name]||(used[name]={}),pool=tier.filter(function(q){return!u[q]});
+  if(!pool.length){u=used[name]={};pool=tier}
+  var q=pool[Math.floor(Math.random()*pool.length)];u[q]=1;
+  return{q:q,tag:name};
+}
+function resetGame(){$('wheelBox').style.display='block';$('spinBtn').style.display='block';$('spinBtn').disabled=false;$('qBox').style.display='none'}
+function enterGame(){show('game');resetGame()}
+function end(){target='';current='';$('pwIn').value='';$('numIn').value='';$('pwErr').textContent='';$('numErr').textContent='';spinning=false;show('home')}
+$('age').onchange=function(){$('bGuest').disabled=$('bAdmin').disabled=!this.checked};
+$('bGuest').onclick=function(){target=GUEST_NUMBER;enterGame()};
+$('bAdmin').onclick=function(){show('pw');$('pwIn').focus()};
+function checkPw(){if($('pwIn').value===PASSWORD){$('pwErr').textContent='';show('num')}else{$('pwErr').textContent='Wrong password, try again.'}}
+$('pwOk').onclick=checkPw;
+$('pwIn').onkeydown=function(e){if(e.key==='Enter')checkPw()};
+function checkNum(){
+  var d=$('numIn').value.replace(/\D/g,'');
+  if(d.charAt(0)==='0')d='234'+d.slice(1);
+  if(d.length<10||d.length>15){$('numErr').textContent='Please enter a valid number.';return}
+  target=d;$('numErr').textContent='';enterGame();
+}
+$('numOk').onclick=checkNum;
+$('numIn').onkeydown=function(e){if(e.key==='Enter')checkNum()};
+$('spinBtn').onclick=function(){
+  if(spinning)return;spinning=true;$('spinBtn').disabled=true;
+  rot+=1800+Math.random()*360;$('wheel').style.transform='rotate('+rot+'deg)';
+  setTimeout(function(){
+    if(!spinning)return;spinning=false;
+    var p=pick();current=p.q;$('qText').textContent=p.q;$('qTag').textContent=p.tag;
+    $('wheelBox').style.display='none';$('spinBtn').style.display='none';$('qBox').style.display='block';
+  },4200);
+};
+$('againBtn').onclick=resetGame;
+$('sendBtn').onclick=function(){window.location.href='https://wa.me/'+target+'?text='+encodeURIComponent(current)};
+var ends=document.querySelectorAll('[data-end]');for(var i=0;i<ends.length;i++)ends[i].onclick=end;
+})();
+</script>
+</body>
+</html>
